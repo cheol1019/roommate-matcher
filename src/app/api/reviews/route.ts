@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getNextSemester } from "@/lib/constants/domain";
 import {
   calculateFinalTraitScores,
+  deduplicateLatestReviewsByReviewer,
   extractRawScores,
   rating5ToScore100,
 } from "@/lib/domain/scoring";
@@ -105,6 +106,8 @@ export async function POST(request: NextRequest) {
       matchRow.user_a_id === user.id ? matchRow.user_b_id : matchRow.user_a_id;
 
     // 2. 1~5점 평점을 0~100점 스케일로 변환하여 roommate_reviews 저장(upsert)
+    //    동일 작성자가 같은 학기·대상에게 다시 작성하면 최신 작성본으로 덮어쓰고 updated_at 갱신
+    const nowIso = new Date().toISOString();
     const { data: savedReview, error: upsertError } = await supabase
       .from("roommate_reviews")
       .upsert(
@@ -119,6 +122,7 @@ export async function POST(request: NextRequest) {
           active_score: rating5ToScore100(activeRating),
           temp_score: rating5ToScore100(tempRating),
           comment: comment || null,
+          updated_at: nowIso,
         },
         { onConflict: "semester,reviewer_id,reviewee_id" }
       )
@@ -150,27 +154,34 @@ export async function POST(request: NextRequest) {
           adminClient
             .from("roommate_reviews")
             .select(
-              "sleep_score, clean_score, noise_score, active_score, temp_score"
+              "reviewer_id, sleep_score, clean_score, noise_score, active_score, temp_score, created_at, updated_at"
             )
             .eq("reviewee_id", revieweeId)
             .eq("semester", matchRow.semester)
             .returns<
               Pick<
                 RoommateReviewRow,
+                | "reviewer_id"
                 | "sleep_score"
                 | "clean_score"
                 | "noise_score"
                 | "active_score"
                 | "temp_score"
+                | "created_at"
+                | "updated_at"
               >[]
             >(),
         ]);
 
-      if (nextProfile && semesterReviews && semesterReviews.length > 0) {
+      const latestSemesterReviews = deduplicateLatestReviewsByReviewer(
+        semesterReviews ?? []
+      );
+
+      if (nextProfile && latestSemesterReviews.length > 0) {
         const rawScores = extractRawScores(nextProfile);
         const { finalScores, reviewApplied } = calculateFinalTraitScores(
           rawScores,
-          semesterReviews
+          latestSemesterReviews
         );
 
         const { error: recalcError } = await adminClient

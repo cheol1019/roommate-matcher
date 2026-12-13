@@ -1,14 +1,7 @@
-import crypto from "crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { adminLoginSchema } from "@/lib/auth/validators";
 import { createSupabaseServerClient, hasSupabaseEnv } from "@/lib/supabase/server";
 import type { UserRole } from "@/types/domain";
-
-function timingSafeCompareCode(inputCode: string, expectedCode: string): boolean {
-  const inputHash = crypto.createHash("sha256").update(inputCode).digest();
-  const expectedHash = crypto.createHash("sha256").update(expectedCode).digest();
-  return crypto.timingSafeEqual(inputHash, expectedHash);
-}
 
 function getSafeAdminNext(nextValue: unknown): string | null {
   if (typeof nextValue !== "string") return null;
@@ -30,17 +23,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const expectedAdminCode = process.env.ADMIN_ACCESS_CODE;
-    if (!expectedAdminCode) {
-      return NextResponse.json(
-        {
-          message:
-            "서버에 관리자 전용 접속 코드(ADMIN_ACCESS_CODE)가 설정되지 않았습니다.",
-        },
-        { status: 500 }
-      );
-    }
-
     const body = await request.json().catch(() => null);
     const parsed = adminLoginSchema.safeParse(body);
 
@@ -49,22 +31,14 @@ export async function POST(request: NextRequest) {
         {
           message:
             parsed.error.issues[0]?.message ??
-            "관리자 계정 정보와 인증 코드를 확인해 주세요.",
+            "관리자 이메일과 비밀번호를 확인해 주세요.",
           fieldErrors: parsed.error.flatten().fieldErrors,
         },
         { status: 400 }
       );
     }
 
-    const { email, password, adminCode } = parsed.data;
-
-    if (!timingSafeCompareCode(adminCode, expectedAdminCode)) {
-      return NextResponse.json(
-        { message: "관리자 전용 인증 코드가 올바르지 않습니다." },
-        { status: 401 }
-      );
-    }
-
+    const { email, password } = parsed.data;
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
@@ -104,7 +78,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       {
-        message: "관리자 인증이 완료되었습니다.",
+        message: "관리자 계정으로 로그인되었습니다.",
         redirectTo: safeNext ?? "/admin/dashboard",
       },
       { status: 200 }

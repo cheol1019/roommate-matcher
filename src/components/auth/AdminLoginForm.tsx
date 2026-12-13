@@ -3,14 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  AlertCircle,
-  Eye,
-  EyeOff,
-  KeyRound,
-  Loader2,
-  ShieldCheck,
-} from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
 
 export function AdminLoginForm() {
   const router = useRouter();
@@ -19,9 +12,7 @@ export function AdminLoginForm() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [adminCode, setAdminCode] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [showCode, setShowCode] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -29,8 +20,8 @@ export function AdminLoginForm() {
     e.preventDefault();
     setErrorMessage(null);
 
-    if (!adminCode.trim()) {
-      setErrorMessage("관리자 전용 인증 코드를 입력해 주세요.");
+    if (!email.trim() || !password) {
+      setErrorMessage("관리자 이메일과 비밀번호를 모두 입력해 주세요.");
       return;
     }
 
@@ -42,7 +33,6 @@ export function AdminLoginForm() {
         body: JSON.stringify({
           email: email.trim().toLowerCase(),
           password,
-          adminCode: adminCode.trim(),
           next: nextPath,
         }),
       });
@@ -51,7 +41,7 @@ export function AdminLoginForm() {
 
       if (!response.ok) {
         setErrorMessage(
-          data.message ?? "관리자 인증에 실패했습니다. 정보를 확인해 주세요."
+          data.message ?? "관리자 로그인에 실패했습니다. 정보를 확인해 주세요."
         );
         return;
       }
@@ -81,7 +71,7 @@ export function AdminLoginForm() {
           htmlFor="admin-email"
           className="block text-sm font-medium text-slate-700"
         >
-          관리자 이메일
+          관리자 아이디 (이메일)
         </label>
         <input
           id="admin-email"
@@ -128,44 +118,6 @@ export function AdminLoginForm() {
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <label
-          htmlFor="admin-code"
-          className="flex items-center gap-1.5 text-sm font-medium text-slate-700"
-        >
-          <KeyRound className="h-4 w-4 text-slate-500" />
-          관리자 전용 인증 코드
-        </label>
-        <div className="relative">
-          <input
-            id="admin-code"
-            type={showCode ? "text" : "password"}
-            autoComplete="off"
-            required
-            value={adminCode}
-            onChange={(e) => setAdminCode(e.target.value)}
-            placeholder="기숙사 행정실 발급 접속 코드"
-            className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 pr-10 pl-3.5 font-mono text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/20"
-          />
-          <button
-            type="button"
-            onClick={() => setShowCode((prev) => !prev)}
-            aria-label={showCode ? "인증 코드 숨기기" : "인증 코드 보기"}
-            className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-          >
-            {showCode ? (
-              <EyeOff className="h-4 w-4" />
-            ) : (
-              <Eye className="h-4 w-4" />
-            )}
-          </button>
-        </div>
-        <p className="text-xs text-slate-500">
-          서버 환경변수(ADMIN_ACCESS_CODE)와 관리자(ADMIN) 권한을 이중으로
-          검증합니다.
-        </p>
-      </div>
-
       <button
         type="submit"
         disabled={loading}
@@ -176,7 +128,7 @@ export function AdminLoginForm() {
         ) : (
           <ShieldCheck className="h-4 w-4" />
         )}
-        {loading ? "관리자 인증 중..." : "관리자 코드 로그인"}
+        {loading ? "로그인 중..." : "관리자 로그인"}
       </button>
 
       <div className="border-t border-slate-100 pt-4 text-center text-sm text-slate-600">

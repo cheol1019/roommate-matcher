@@ -23,6 +23,7 @@ import {
 } from "@/lib/domain/matching";
 import {
   calculateCompatibility,
+  deduplicateLatestReviewsByReviewer,
   extractFinalScores,
   score100ToRating5,
 } from "@/lib/domain/scoring";
@@ -169,6 +170,7 @@ export default async function CompareTargetPage({ params }: ComparePageProps) {
       .select("*")
       .eq("reviewee_id", targetId)
       .eq("semester", previousSemester)
+      .order("updated_at", { ascending: false })
       .order("created_at", { ascending: false })
       .returns<RoommateReviewRow[]>(),
     supabase
@@ -285,8 +287,8 @@ export default async function CompareTargetPage({ params }: ComparePageProps) {
     disabledReason = "상대방의 웹메일 인증이 완료되지 않았습니다.";
   }
 
-  // 직전 학기 정량 리뷰 평균 산출
-  const reviews = prevReviews ?? [];
+  // 직전 학기 정량 리뷰 (동일 작성자 중복 시 가장 최근 작성본 1건만 유지)
+  const reviews = deduplicateLatestReviewsByReviewer(prevReviews ?? []);
   const reviewAverages: TraitScores | null =
     reviews.length > 0
       ? {
@@ -550,12 +552,12 @@ export default async function CompareTargetPage({ params }: ComparePageProps) {
                     텍스트 리뷰 (참고용)
                   </p>
                   {reviews.map((review, index) => {
-                    const createdLabel = new Intl.DateTimeFormat("ko-KR", {
+                    const updatedLabel = new Intl.DateTimeFormat("ko-KR", {
                       year: "numeric",
                       month: "short",
                       day: "numeric",
                       timeZone: "Asia/Seoul",
-                    }).format(new Date(review.created_at));
+                    }).format(new Date(review.updated_at || review.created_at));
 
                     return (
                       <article
@@ -566,7 +568,7 @@ export default async function CompareTargetPage({ params }: ComparePageProps) {
                           <span className="font-semibold text-slate-700">
                             직전 학기 룸메이트 #{index + 1}
                           </span>
-                          <span>{createdLabel}</span>
+                          <span>{updatedLabel}</span>
                         </div>
                         <p className="mt-2 text-sm leading-relaxed text-slate-800">
                           {review.comment?.trim()

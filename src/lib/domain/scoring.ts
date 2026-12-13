@@ -32,6 +32,32 @@ export function score100ToRating5(score: number): number {
   return Math.round((clamped / 20) * 10) / 10;
 }
 
+/**
+ * 동일 작성자(reviewer_id)가 같은 대상에게 중복 작성한 리뷰가 있을 경우
+ * 가장 최근에 작성/수정된(updated_at / created_at 기준) 1건만 남깁니다.
+ */
+export function deduplicateLatestReviewsByReviewer<
+  T extends { reviewer_id: string; updated_at: string; created_at: string },
+>(reviews: T[]): T[] {
+  const sorted = [...reviews].sort((a, b) => {
+    const timeA = new Date(a.updated_at || a.created_at).getTime();
+    const timeB = new Date(b.updated_at || b.created_at).getTime();
+    if (timeB !== timeA) return timeB - timeA;
+    return (
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+  });
+
+  const seen = new Set<string>();
+  const latestOnly: T[] = [];
+  for (const review of sorted) {
+    if (seen.has(review.reviewer_id)) continue;
+    seen.add(review.reviewer_id);
+    latestOnly.push(review);
+  }
+  return latestOnly;
+}
+
 export function getWeightTotal(weights: TraitWeights): number {
   return (
     weights.sleep_weight +

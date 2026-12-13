@@ -67,7 +67,7 @@ export function AuthShell({
             <>
               <div className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                <span>관리자 계정과 전용 접속 코드 2단계 보안 인증</span>
+                <span>관리자(ADMIN) 권한 검증 기반 보안 콘솔 접근</span>
               </div>
               <div className="flex items-start gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />

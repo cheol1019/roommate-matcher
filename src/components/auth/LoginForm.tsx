@@ -240,7 +240,7 @@ export function LoginForm() {
             href="/admin/login"
             className="font-medium text-slate-700 underline-offset-2 hover:text-slate-900 hover:underline"
           >
-            관리자 코드 로그인
+            관리자 로그인
           </Link>
         </p>
       </div>

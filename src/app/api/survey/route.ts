@@ -8,6 +8,7 @@ import {
 import {
   calculateFinalTraitScores,
   calculateRawTraitScores,
+  deduplicateLatestReviewsByReviewer,
 } from "@/lib/domain/scoring";
 import { createSupabaseServerClient, hasSupabaseEnv } from "@/lib/supabase/server";
 import { surveySubmitSchema } from "@/lib/survey/validators";
@@ -256,27 +257,36 @@ export async function POST(request: NextRequest) {
       answers
     );
 
-    // 4. 직전 학기 룸메이트 정량 평점 조회 (존재 시 원점수 70% + 직전 학기 평점 30% 보정)
+    // 4. 직전 학기 룸메이트 정량 평점 조회 (동일 작성자 중복 시 최신 1건만 반영)
     const previousSemester = getPreviousSemester(CURRENT_SEMESTER);
     const { data: prevReviews } = await supabase
       .from("roommate_reviews")
-      .select("sleep_score, clean_score, noise_score, active_score, temp_score")
+      .select(
+        "reviewer_id, sleep_score, clean_score, noise_score, active_score, temp_score, created_at, updated_at"
+      )
       .eq("reviewee_id", user.id)
       .eq("semester", previousSemester)
       .returns<
         Pick<
           RoommateReviewRow,
+          | "reviewer_id"
           | "sleep_score"
           | "clean_score"
           | "noise_score"
           | "active_score"
           | "temp_score"
+          | "created_at"
+          | "updated_at"
         >[]
       >();
 
+    const latestPrevReviews = deduplicateLatestReviewsByReviewer(
+      prevReviews ?? []
+    );
+
     const { finalScores, reviewApplied } = calculateFinalTraitScores(
       rawScores,
-      prevReviews ?? []
+      latestPrevReviews
     );
 
     // 5. survey_responses 저장 (upsert)

@@ -254,18 +254,24 @@ export async function GET(request: NextRequest) {
           >(),
         supabase
           .from("roommate_reviews")
-          .select("reviewee_id")
+          .select("reviewee_id, reviewer_id")
           .eq("semester", previousSemester)
           .in("reviewee_id", candidateIds)
-          .returns<Pick<RoommateReviewRow, "reviewee_id">[]>(),
+          .returns<Pick<RoommateReviewRow, "reviewee_id" | "reviewer_id">[]>(),
       ]);
 
     const profileMap = new Map<string, UserProfileRow>();
     (candidateProfiles ?? []).forEach((p) => profileMap.set(p.user_id, p));
 
-    const reviewCountMap = new Map<string, number>();
+    const uniqueReviewersByReviewee = new Map<string, Set<string>>();
     (prevReviews ?? []).forEach((r) => {
-      reviewCountMap.set(r.reviewee_id, (reviewCountMap.get(r.reviewee_id) ?? 0) + 1);
+      const set = uniqueReviewersByReviewee.get(r.reviewee_id) ?? new Set<string>();
+      set.add(r.reviewer_id);
+      uniqueReviewersByReviewee.set(r.reviewee_id, set);
+    });
+    const reviewCountMap = new Map<string, number>();
+    uniqueReviewersByReviewee.forEach((set, revieweeId) => {
+      reviewCountMap.set(revieweeId, set.size);
     });
 
     const requestStateMap = new Map<

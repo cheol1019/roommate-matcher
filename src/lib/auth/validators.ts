@@ -66,10 +66,6 @@ export const adminLoginSchema = z.object({
     .min(1, "관리자 이메일을 입력해 주세요.")
     .email("올바른 이메일 형식을 입력해 주세요."),
   password: z.string().min(1, "비밀번호를 입력해 주세요."),
-  adminCode: z
-    .string()
-    .trim()
-    .min(1, "관리자 전용 인증 코드를 입력해 주세요."),
 });
 
 export const resendVerificationSchema = z.object({

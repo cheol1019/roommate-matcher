@@ -7,7 +7,7 @@ const STUDENT_NAV = [
   { href: "/dashboard", label: "매칭 대시보드" },
   { href: "/survey", label: "설문·가중치" },
   { href: "/requests", label: "신청 현황" },
-  { href: "/reviews", label: "리뷰 작성" },
+  { href: "/reviews", label: "룸메이트 리뷰" },
   { href: "/feedback", label: "오류 제보" },
 ];
 

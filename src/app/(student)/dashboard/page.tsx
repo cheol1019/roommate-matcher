@@ -15,7 +15,10 @@ import {
   TRAIT_ORDER,
   getSurveyDeadlineInfo,
 } from "@/lib/constants/domain";
-import { extractFinalScores } from "@/lib/domain/scoring";
+import {
+  deduplicateLatestReviewsByReviewer,
+  extractFinalScores,
+} from "@/lib/domain/scoring";
 import { createSupabaseServerClient, hasSupabaseEnv } from "@/lib/supabase/server";
 import { MatchedRoommateCard } from "@/components/dashboard/MatchedRoommateCard";
 import { RecommendationSection } from "@/components/match/RecommendationSection";
@@ -23,6 +26,7 @@ import { SurveyOnboardingBanner } from "@/components/survey/SurveyOnboardingBann
 import { TraitRadarPreview } from "@/components/survey/TraitRadarPreview";
 import type {
   MatchResultRow,
+  RoommateReviewRow,
   UserProfileRow,
   UserRow,
   UserWeightRow,
@@ -42,6 +46,7 @@ export default async function StudentDashboardPage() {
   let userWeights: TraitWeights | null = null;
   let pendingReceivedCount = 0;
   let pendingSentCount = 0;
+  let receivedReviewCount = 0;
   let matchedCardData: {
     partner: {
       id: string;
@@ -74,6 +79,7 @@ export default async function StudentDashboardPage() {
         { data: weights },
         { data: pendingReqs },
         { data: matchResult },
+        { data: receivedReviews },
       ] = await Promise.all([
         supabase
           .from("users")
@@ -120,7 +126,18 @@ export default async function StudentDashboardPage() {
           .eq("semester", CURRENT_SEMESTER)
           .or(`user_a_id.eq.${user.id},user_b_id.eq.${user.id}`)
           .maybeSingle<MatchResultRow>(),
+        supabase
+          .from("roommate_reviews")
+          .select("reviewer_id, created_at, updated_at")
+          .eq("reviewee_id", user.id)
+          .returns<
+            Pick<RoommateReviewRow, "reviewer_id" | "created_at" | "updated_at">[]
+          >(),
       ]);
+
+      receivedReviewCount = deduplicateLatestReviewsByReviewer(
+        receivedReviews ?? []
+      ).length;
 
       if (profile) {
         userName = profile.name;
@@ -217,11 +234,14 @@ export default async function StudentDashboardPage() {
       badge: pendingReceivedCount > 0 ? `받은 ${pendingReceivedCount}` : null,
     },
     {
-      href: "/reviews",
-      title: "룸메이트 리뷰 작성",
-      description: "5대 영역 정량 평점 및 텍스트 리뷰",
+      href: receivedReviewCount > 0 ? "/reviews?tab=received" : "/reviews",
+      title: "룸메이트 리뷰",
+      description:
+        receivedReviewCount > 0
+          ? `나에게 작성된 리뷰 ${receivedReviewCount}건 확인 및 작성`
+          : "리뷰 작성 및 나에게 작성된 리뷰 확인",
       icon: MessageSquareHeart,
-      badge: null,
+      badge: receivedReviewCount > 0 ? `받은 ${receivedReviewCount}` : null,
     },
     {
       href: "/feedback",
