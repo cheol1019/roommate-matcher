@@ -21,6 +21,7 @@ import {
   type StatusDistributionDatum,
   type WeightAverageDatum,
 } from "@/components/admin/AdminDashboardCharts";
+import { AdminResetControls } from "@/components/admin/AdminResetControls";
 import type {
   MatchResultRow,
   UserFeedbackRow,
@@ -225,6 +226,7 @@ export default async function AdminDashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <AdminResetControls semester={CURRENT_SEMESTER} />
           <Link
             href="/admin/matching"
             className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700"

@@ -14,6 +14,7 @@ import {
   GENDER_LABELS,
   MATCHING_STATUS_LABELS,
 } from "@/lib/constants/domain";
+import { AdminResetControls } from "@/components/admin/AdminResetControls";
 import type { GenderType, MatchingStatus, MatchType } from "@/types/domain";
 
 export interface UnmatchedStudentView {
@@ -187,21 +188,24 @@ export function AdminMatchingClient({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={handleRunBatch}
-            disabled={running || totalExpectedPairs === 0}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:bg-slate-300"
-          >
-            {running ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Sparkles className="h-4 w-4" />
-            )}
-            {running
-              ? "일괄 배정 실행 중..."
-              : `1:1 자동 일괄 배정 실행 (예상 ${totalExpectedPairs}쌍)`}
-          </button>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <AdminResetControls semester={semester} />
+            <button
+              type="button"
+              onClick={handleRunBatch}
+              disabled={running || totalExpectedPairs === 0}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+            >
+              {running ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Sparkles className="h-4 w-4" />
+              )}
+              {running
+                ? "일괄 배정 실행 중..."
+                : `1:1 자동 일괄 배정 실행 (예상 ${totalExpectedPairs}쌍)`}
+            </button>
+          </div>
         </div>
 
         {/* 4개 하드 필터 그룹 카드 */}
